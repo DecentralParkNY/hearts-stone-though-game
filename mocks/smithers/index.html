@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stoneheart</title>
+<style>
+  @import url('data:text/css,');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --obsidian: #1a1a2e;
+    --slate: #16213e;
+    --ember: #e94560;
+    --gold: #f5c542;
+    --bone: #eaeaea;
+    --frost: #a8d8ea;
+  }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--obsidian);
+    color: var(--bone);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  #app {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 80px;
+  }
+
+  /* HERO */
+  .hero { text-align: center; max-width: 480px; width: 100%; }
+  .hero .logo {
+    font-size: 3.2rem;
+    font-weight: 900;
+    letter-spacing: -2px;
+    background: linear-gradient(135deg, var(--ember), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 4px;
+  }
+  .hero .subtitle {
+    font-size: .85rem;
+    text-transform: uppercase;
+    letter-spacing: 6px;
+    color: var(--frost);
+    opacity: .7;
+    margin-bottom: 28px;
+  }
+  .hero .pitch {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--gold);
+    margin-bottom: 36px;
+    line-height: 1.5;
+  }
+
+  /* CARD AREA */
+  .board {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
+  }
+  .card {
+    width: 100px;
+    height: 140px;
+    border-radius: 10px;
+    background: var(--slate);
+    border: 2px solid #2a2a4a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform .2s, border-color .2s, box-shadow .2s;
+    position: relative;
+    user-select: none;
+  }
+  .card:hover {
+    transform: translateY(-8px) scale(1.05);
+    border-color: var(--ember);
+    box-shadow: 0 8px 24px rgba(233,69,96,.3);
+  }
+  .card.played {
+    border-color: var(--gold);
+    box-shadow: 0 0 20px rgba(245,197,66,.4);
+    transform: scale(1.08);
+  }
+  .card .cost {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    width: 26px;
+    height: 26px;
+    background: var(--frost);
+    color: var(--obsidian);
+    border-radius: 50%;
+    font-weight: 900;
+    font-size: .8rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card .icon { font-size: 2rem; margin-bottom: 6px; }
+  .card .name { font-size: .65rem; text-transform: uppercase; letter-spacing: 1px; opacity: .8; }
+  .card .stats {
+    position: absolute;
+    bottom: 4px;
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 8px;
+    font-size: .7rem;
+    font-weight: 700;
+  }
+  .card .atk { color: var(--ember); }
+  .card .hp { color: var(--frost); }
+
+  .play-msg {
+    font-size: .9rem;
+    color: var(--frost);
+    opacity: .6;
+    min-height: 28px;
+    transition: opacity .3s;
+    margin-bottom: 12px;
+  }
+  .play-msg.active { opacity: 1; color: var(--gold); }
+
+  .mana-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+  .mana-gem {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--frost);
+    opacity: .25;
+    transition: opacity .3s, box-shadow .3s;
+  }
+  .mana-gem.filled {
+    opacity: 1;
+    box-shadow: 0 0 8px var(--frost);
+  }
+
+  /* FLOW MAP */
+  .flow-page { max-width: 480px; width: 100%; }
+  .flow-page h2 {
+    text-align: center;
+    font-size: 1.5rem;
+    margin-bottom: 24px;
+    color: var(--gold);
+  }
+  .flow-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .flow-box {
+    background: var(--slate);
+    border: 1px solid #2a2a4a;
+    border-radius: 10px;
+    padding: 20px 14px;
+    text-align: center;
+    text-decoration: none;
+    color: var(--bone);
+    transition: border-color .2s, transform .2s;
+    cursor: pointer;
+  }
+  .flow-box:hover {
+    border-color: var(--ember);
+    transform: translateY(-3px);
+  }
+  .flow-box .flow-label {
+    font-weight: 700;
+    font-size: .95rem;
+    margin-bottom: 4px;
+  }
+  .flow-box .flow-desc {
+    font-size: .7rem;
+    opacity: .5;
+  }
+  .flow-box.wide { grid-column: span 2; }
+
+  /* PLACEHOLDER SCREENS */
+  .placeholder {
+    text-align: center;
+    max-width: 400px;
+    padding-top: 60px;
+  }
+  .placeholder h2 {
+    font-size: 1.8rem;
+    color: var(--ember);
+    margin-bottom: 12px;
+  }
+  .placeholder p {
+    color: var(--frost);
+    opacity: .6;
+    font-size: .95rem;
+  }
+  .placeholder .badge {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 6px 18px;
+    border: 1px dashed var(--gold);
+    border-radius: 20px;
+    color: var(--gold);
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    background: var(--slate);
+    border-top: 1px solid #2a2a4a;
+    z-index: 100;
+  }
+  .bottom-nav button {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--bone);
+    padding: 12px 4px;
+    font-size: .65rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    cursor: pointer;
+    opacity: .45;
+    transition: opacity .2s, color .2s;
+    font-family: inherit;
+  }
+  .bottom-nav button.active {
+    opacity: 1;
+    color: var(--gold);
+    border-top: 2px solid var(--gold);
+  }
+  .bottom-nav button:hover { opacity: .8; }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<nav class="bottom-nav">
+  <button data-screen="/">Play</button>
+  <button data-screen="/flow">Screens</button>
+  <button data-screen="/s/2">Collection</button>
+  <button data-screen="/s/3">Forge</button>
+  <button data-screen="/s/4">Arena</button>
+</nav>
+
+<script>
+const CARDS = [
+  { name: 'Golem', icon: '🗿', cost: 3, atk: 4, hp: 5 },
+  { name: 'Wisp', icon: '✨', cost: 1, atk: 1, hp: 1 },
+  { name: 'Drake', icon: '🐉', cost: 5, atk: 5, hp: 4 },
+  { name: 'Shield', icon: '🛡️', cost: 2, atk: 0, hp: 7 },
+];
+
+const SCREENS = {
+  '/s/2': { title: 'Collection', teaser: 'Every card you own, sorted by heart and stone.' },
+  '/s/3': { title: 'Forge', teaser: 'Crush duplicates into dust. Shape dust into legends.' },
+  '/s/4': { title: 'Arena', teaser: 'Draft a deck from chaos. Win seven or lose three.' },
+};
+
+const FLOWS = [
+  { label: 'Play', desc: 'Queue & battle', route: '/' },
+  { label: 'Collection', desc: 'Browse your cards', route: '/s/2' },
+  { label: 'Forge', desc: 'Craft & disenchant', route: '/s/3' },
+  { label: 'Arena', desc: 'Draft mode', route: '/s/4' },
+  { label: 'Flow Map', desc: 'All screens', route: '/flow', wide: true },
+];
+
+let playedIdx = -1;
+let mana = 7;
+
+function nav(route) {
+  window.location.hash = route;
+}
+
+function render() {
+  const hash = window.location.hash.slice(1) || '/';
+  const app = document.getElementById('app');
+
+  // highlight nav
+  document.querySelectorAll('.bottom-nav button').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.screen === hash);
+  });
+
+  if (hash === '/') {
+    app.innerHTML = renderHero();
+    bindHero();
+  } else if (hash === '/flow') {
+    app.innerHTML = renderFlow();
+  } else if (SCREENS[hash]) {
+    app.innerHTML = renderPlaceholder(SCREENS[hash]);
+  } else {
+    nav('/');
+  }
+}
+
+function renderHero() {
+  const gems = Array.from({ length: 10 }, (_, i) =>
+    `<div class="mana-gem${i < mana ? ' filled' : ''}"></div>`
+  ).join('');
+
+  const cards = CARDS.map((c, i) => `
+    <div class="card${i === playedIdx ? ' played' : ''}" data-idx="${i}">
+      <div class="cost">${c.cost}</div>
+      <div class="icon">${c.icon}</div>
+      <div class="name">${c.name}</div>
+      <div class="stats">
+        <span class="atk">${c.atk}</span>
+        <span class="hp">${c.hp}</span>
+      </div>
+    </div>
+  `).join('');
+
+  const msg = playedIdx >= 0
+    ? `${CARDS[playedIdx].icon} ${CARDS[playedIdx].name} hits the board!`
+    : 'Tap a card to play it';
+
+  return `
+    <div class="hero">
+      <div class="logo">Stoneheart</div>
+      <div class="subtitle">Cards of Ruin</div>
+      <p class="pitch">Your deck is stone. Your plays make it beat.</p>
+      <div class="mana-bar">${gems}</div>
+      <div class="board">${cards}</div>
+      <div class="play-msg${playedIdx >= 0 ? ' active' : ''}">${msg}</div>
+    </div>
+  `;
+}
+
+function bindHero() {
+  document.querySelectorAll('.card').forEach(el => {
+    el.addEventListener('click', () => {
+      const idx = parseInt(el.dataset.idx);
+      const card = CARDS[idx];
+      if (card.cost <= mana) {
+        playedIdx = idx;
+        mana -= card.cost;
+        render();
+        setTimeout(() => { playedIdx = -1; render(); }, 1200);
+      }
+    });
+  });
+}
+
+function renderFlow() {
+  const boxes = FLOWS.map(f => `
+    <a class="flow-box${f.wide ? ' wide' : ''}" onclick="nav('${f.route}')">
+      <div class="flow-label">${f.label}</div>
+      <div class="flow-desc">${f.desc}</div>
+    </a>
+  `).join('');
+  return `<div class="flow-page"><h2>Flow Map</h2><div class="flow-grid">${boxes}</div></div>`;
+}
+
+function renderPlaceholder(screen) {
+  return `
+    <div class="placeholder">
+      <h2>${screen.title}</h2>
+      <p>${screen.teaser}</p>
+      <div class="badge">Coming Next</div>
+    </div>
+  `;
+}
+
+// nav buttons
+document.querySelectorAll('.bottom-nav button').forEach(btn => {
+  btn.addEventListener('click', () => nav(btn.dataset.screen));
+});
+
+window.addEventListener('hashchange', render);
+render();
+</script>
+</body>
+</html>
